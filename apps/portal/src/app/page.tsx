@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import { ArrowUpRight, AudioLines, BrainCircuit, Boxes, Network, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+
+export default async function LandingPage() {
+  const session = await auth();
+  if (session) redirect("/workspace");
+  return <main>
+    <nav className="nav shell"><Link href="/" className="brand"><span className="brand-mark">A</span> AutonomaZ <span className="brand-ai">AI</span></Link><div className="nav-links"><a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><a href="#security">Security</a></div><div className="nav-actions"><Link className="btn btn-quiet" href="/api/auth/signin">Sign in</Link><Link className="btn btn-primary" href="/api/auth/signin">Get started <ArrowUpRight size={15}/></Link></div></nav>
+    <section className="hero shell"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> ENTERPRISE INTELLIGENCE PLATFORM</div><h1>Turn intelligence into <span className="gradient">action.</span></h1><p className="hero-lede">One secure workspace for research, enterprise knowledge, AI agents and autonomous workflows. Your intelligence ecosystem, connected.</p><div className="hero-actions"><Link className="btn btn-primary btn-large" href="/api/auth/signin">Continue with Google <ArrowUpRight size={17}/></Link><a className="btn btn-outline btn-large" href="#platform">Explore platform</a></div><div className="trust-line"><ShieldCheck size={15}/> Secure workspace · Identity-aware · Human-governed AI</div></div>
+      <div className="hero-art"><div className="art-glow"/><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><div className="core-inner"><BrainCircuit size={42}/><span>AZ</span></div></div><div className="float-card card-top"><Sparkles size={16}/><div><b>Agent intelligence</b><small>Reason · Plan · Execute</small></div><span className="live-dot"/></div><div className="float-card card-left"><Network size={17}/><div><b>Knowledge graph</b><small>Context connected</small></div></div><div className="float-card card-right"><Workflow size={17}/><div><b>Autonomous workflows</b><small>Governed execution</small></div></div><div className="art-caption">THE AUTONOMAZ INTELLIGENCE FABRIC</div></div>
+    </section>
+    <section className="platform-strip shell"><div><b>One intelligence layer.</b><span> Multiple experiences.</span></div><div className="strip-items"><span>Research</span><i/> <span>Enterprise</span><i/> <span>Agents</span><i/> <span>Factories</span></div></section>
+    <section className="section shell" id="platform"><div className="section-heading"><div className="eyebrow">THE PLATFORM</div><h2>From knowledge to <span className="gradient">autonomous outcomes.</span></h2><p>Bring your intelligence, tools and workflows together in one governed environment.</p></div><div className="feature-grid">
+      <article className="feature"><div className="feature-icon violet"><BrainCircuit/></div><h3>Conversational Intelligence</h3><p>Ask, explore and reason across your personal and enterprise knowledge with contextual AI conversations.</p></article>
+      <article className="feature"><div className="feature-icon cyan"><Network/></div><h3>Knowledge & Research</h3><p>Connect documents, research, ontologies and knowledge graphs into a discoverable intelligence layer.</p></article>
+      <article className="feature"><div className="feature-icon blue"><Boxes/></div><h3>AI Factory Ecosystem</h3><p>Discover and operate specialized factories for enterprise, research, engineering and business workflows.</p></article>
+      <article className="feature"><div className="feature-icon green"><Workflow/></div><h3>Agent Orchestration</h3><p>Coordinate specialized agents with policies, approvals, evaluations and operational visibility.</p></article>
+      <article className="feature"><div className="feature-icon orange"><AudioLines/></div><h3>Multimodal Interaction</h3><p>Move between text, voice and connected channels with a consistent conversational experience.</p></article>
+      <article className="feature" id="security"><div className="feature-icon violet"><ShieldCheck/></div><h3>Trust & Governance</h3><p>Identity-aware access, tenant boundaries, human oversight and auditable AI operations.</p></article>
+    </div></section>
+    <section className="cta shell" id="capabilities"><div><div className="eyebrow">YOUR INTELLIGENCE WORKSPACE</div><h2>Make your next move<br/>an intelligent one.</h2><p>Sign in to explore your AutonomaZ AI workspace.</p></div><Link className="btn btn-primary btn-large" href="/api/auth/signin">Sign in with Google <ArrowUpRight size={17}/></Link></section>
+    <footer className="footer shell"><Link href="/" className="brand"><span className="brand-mark">A</span> AutonomaZ <span className="brand-ai">AI</span></Link><span>© 2026 AutonomaZ AI · Intelligence into execution</span><span>Secure by design · Governed by default</span></footer>
+  </main>;
+}

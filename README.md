@@ -25,3 +25,15 @@ The intended platform includes a public digital experience, multi-tenant client 
 ## Enterprise One product blueprint
 
 The ForceMax Enterprise One product specification and implementation blueprint is available at [`docs/enterprise-one/PRODUCT-SPECIFICATION-AND-IMPLEMENTATION-BLUEPRINT-v1.0.md`](docs/enterprise-one/PRODUCT-SPECIFICATION-AND-IMPLEMENTATION-BLUEPRINT-v1.0.md). It defines the product vision, capability model, workspaces, target architecture, domain model, data and API contracts, factory and agent execution, security, GCP-first deployment, roadmap, backlog and acceptance criteria.
+
+
+## Mobile & WhatsApp conversational app
+
+The cross-platform AutonomaZ AI mobile foundation (Expo / React Native for iOS and Android), voice chat scaffold, WhatsApp Business Platform gateway and product architecture are available here:
+
+- [Mobile app](apps/mobile/)
+- [WhatsApp gateway](services/whatsapp-gateway/)
+- [Product and architecture blueprint](docs/mobile-whatsapp/PRODUCT-AND-ARCHITECTURE.md)
+- [Quickstart](docs/mobile-whatsapp/QUICKSTART.md)
+
+The current implementation is a starter scaffold, not a production-connected release. Configure the Meta WhatsApp Business Platform, secure backend, AI orchestration endpoint, identity, persistence and speech providers before production deployment.

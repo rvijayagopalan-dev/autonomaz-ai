@@ -7,7 +7,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Google],
   trustHost: true,
   session: { strategy: "jwt", maxAge: 60 * 60 * 8 },
-  pages: { signIn: "/" },
+  pages: { signIn: "/signin" },
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider !== "google") return false;

@@ -17,7 +17,7 @@ const jwks = process.env.AUTH_JWKS_URL ? createRemoteJWKSet(new URL(process.env.
 
 app.disable("x-powered-by");
 app.use(cors({ origin: (process.env.CORS_ORIGINS ?? "").split(",").filter(Boolean), credentials: false }));
-app.use(express.json({ limit: "1mb" }));
+// JSON parsing is mounted after the raw-body WhatsApp webhook route so signature verification sees exact bytes.
 
 function requireAuth(req, res, next) {
   if (process.env.NODE_ENV !== "production" && process.env.DEV_AUTH_BYPASS === "true") {
@@ -68,6 +68,8 @@ app.post("/webhooks/whatsapp", express.raw({ type: "application/json", limit: "2
     return res.sendStatus(200);
   } catch (error) { console.error("webhook enqueue failed", error.message); return res.sendStatus(503); }
 });
+
+app.use(express.json({ limit: "1mb" }));
 
 app.post("/v1/chat", requireAuth, async (req, res) => {
   const message = String(req.body?.message ?? "").trim();

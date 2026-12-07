@@ -23,7 +23,7 @@ function requireAuth(req, res, next) {
   if (process.env.NODE_ENV !== "production" && process.env.DEV_AUTH_BYPASS === "true") {
     req.auth = { sub: "local-development-user", tenant_id: "local-development" }; return next();
   }
-  if (!jwks) return res.status(503).json({ error: "identity_provider_not_configured" });
+  if (!jwks || !process.env.AUTH_ISSUER || !process.env.AUTH_AUDIENCE) return res.status(503).json({ error: "identity_provider_not_configured" });
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return res.status(401).json({ error: "missing_bearer_token" });
   jwtVerify(token, jwks, { issuer: process.env.AUTH_ISSUER, audience: process.env.AUTH_AUDIENCE })

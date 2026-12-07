@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "AutonomaZ AI",
+    "slug": "autonomaz-ai",
+    "scheme": "autonomaz",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true, "infoPlist": { "NSMicrophoneUsageDescription": "AutonomaZ AI uses your microphone to send voice messages to your AI assistant." } },
+    "android": { "package": "ai.autonomaz.mobile", "permissions": ["RECORD_AUDIO"] },
+    "plugins": ["expo-router", ["expo-audio", { "microphonePermission": "Allow AutonomaZ AI to record voice messages." }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

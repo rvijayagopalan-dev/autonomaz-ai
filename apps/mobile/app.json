@@ -3,13 +3,12 @@
     "name": "AutonomaZ AI",
     "slug": "autonomaz-ai",
     "scheme": "autonomaz",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "ios": { "supportsTablet": true, "infoPlist": { "NSMicrophoneUsageDescription": "AutonomaZ AI uses your microphone to send voice messages to your AI assistant." } },
-    "android": { "package": "ai.autonomaz.mobile", "permissions": ["RECORD_AUDIO"] },
-    "plugins": ["expo-router", ["expo-audio", { "microphonePermission": "Allow AutonomaZ AI to record voice messages." }]
-    ],
+    "ios": { "supportsTablet": true, "infoPlist": { "NSMicrophoneUsageDescription": "AutonomaZ AI uses your microphone for voice messages and live conversations." } },
+    "android": { "package": "ai.autonomaz.mobile", "permissions": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"] },
+    "plugins": ["expo-router", ["expo-audio", { "microphonePermission": "Allow AutonomaZ AI to record voice messages." }], "@config-plugins/react-native-webrtc"],
     "experiments": { "typedRoutes": true }
   }
 }

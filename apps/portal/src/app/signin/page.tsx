@@ -1,0 +1,6 @@
+import Link from "next/link";
+import { signIn } from "@/auth";
+import { ShieldCheck } from "lucide-react";
+export default function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+ return <main className="signin-shell"><section className="signin-brand"><Link href="/" className="brand"><span className="brand-mark">A</span> AutonomaZ <span className="brand-ai">AI</span></Link><div><div className="eyebrow">YOUR INTELLIGENCE. CONNECTED.</div><h1>One workspace.<br/><span className="gradient">Infinite possibility.</span></h1><p>Bring research, enterprise knowledge and autonomous intelligence together in a secure, personal workspace.</p></div><span className="muted">© 2026 AutonomaZ AI</span></section><section className="signin-card-wrap"><div className="signin-card"><div className="brand-mark">A</div><h2>Welcome to AutonomaZ</h2><p>Sign in to continue to your intelligence workspace.</p><form action={async()=>{"use server";await signIn("google",{redirectTo:"/workspace"});}}><button className="google-button"><span className="google-g">G</span> Continue with Google</button></form><div className="signin-foot"><ShieldCheck size={14}/> Secure authentication powered by Google OAuth 2.0.<br/>Access is subject to your organization's account policy.</div></div></section></main>;
+}

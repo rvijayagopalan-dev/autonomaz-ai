@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as SecureStore from "expo-secure-store";
 import { mediaDevices, RTCPeerConnection, RTCSessionDescription, MediaStream } from "react-native-webrtc";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
-const DEV_TOKEN = process.env.EXPO_PUBLIC_DEV_BEARER_TOKEN ?? "";
+async function accessToken() { return (await SecureStore.getItemAsync("autonomaz.accessToken")) || process.env.EXPO_PUBLIC_DEV_BEARER_TOKEN || ""; }
 type Status = "idle" | "connecting" | "connected" | "ended" | "error";
 export default function LiveVoiceScreen() {
   const [status, setStatus] = useState<Status>("idle");
@@ -17,7 +18,7 @@ export default function LiveVoiceScreen() {
     setStatus("connecting");
     try {
       const tokenResponse = await fetch(API_URL + "/v1/voice/realtime-session", {
-        method: "POST", headers: { Authorization: "Bearer " + DEV_TOKEN, "Content-Type": "application/json" }, body: "{}"
+        method: "POST", headers: { Authorization: "Bearer " + await accessToken(), "Content-Type": "application/json" }, body: "{}"
       });
       if (!tokenResponse.ok) throw new Error("Unable to create a secure voice session. Check sign-in and backend configuration.");
       const { value } = await tokenResponse.json();

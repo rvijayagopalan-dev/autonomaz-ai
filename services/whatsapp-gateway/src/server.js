@@ -27,7 +27,10 @@ function requireAuth(req, res, next) {
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return res.status(401).json({ error: "missing_bearer_token" });
   jwtVerify(token, jwks, { issuer: process.env.AUTH_ISSUER, audience: process.env.AUTH_AUDIENCE })
-    .then(({ payload }) => { req.auth = payload; next(); })
+    .then(({ payload }) => {
+      if (!payload.sub || !payload.tenant_id) return res.status(403).json({ error: "required_identity_claims_missing" });
+      req.auth = payload; next();
+    })
     .catch(() => res.status(401).json({ error: "invalid_access_token" }));
 }
 function safeEqual(a, b) {
@@ -46,7 +49,7 @@ app.get("/health/ready", async (_req, res) => {
   catch { res.status(503).json({ status: "not_ready" }); }
 });
 app.get("/webhooks/whatsapp", (req, res) => {
-  const valid = req.query["hub.mode"] === "subscribe" && safeEqual(String(req.query["hub.verify_token"] ?? ""), process.env.META_VERIFY_TOKEN ?? "");
+  const valid = Boolean(process.env.META_VERIFY_TOKEN) && req.query["hub.mode"] === "subscribe" && safeEqual(String(req.query["hub.verify_token"] ?? ""), process.env.META_VERIFY_TOKEN);
   return valid ? res.status(200).send(String(req.query["hub.challenge"] ?? "")) : res.sendStatus(403);
 });
 

@@ -14,7 +14,7 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);const message=typeof body?.message==="string"?body.message.trim():"";
  if(!message||message.length>12000)return NextResponse.json({error:"invalid_message"},{status:400});
  if(!process.env.AUTONOMAZ_AI_URL||!process.env.AUTONOMAZ_AI_API_KEY)return NextResponse.json({error:"AutonomaZ agent service is not configured yet."},{status:503});
- const client=await db().connect();let conversationId:string|null=null;
+ if(!process.env.DATABASE_URL)return NextResponse.json({error:"Portal database is not configured."},{status:503});\n const client=await db().connect().catch(()=>null);if(!client)return NextResponse.json({error:"Portal database is unavailable."},{status:503});let conversationId:string|null=null;
  try{
   await client.query("BEGIN");conversationId=typeof body.conversationId==="string"?body.conversationId:null;
   if(conversationId){const own=await client.query("SELECT id FROM portal_conversation WHERE id=$1 AND user_id=$2 FOR UPDATE",[conversationId,session.user.id]);if(!own.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"conversation_not_found"},{status:404});}}

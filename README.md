@@ -37,3 +37,12 @@ The cross-platform AutonomaZ AI mobile foundation (Expo / React Native for iOS a
 - [Quickstart](docs/mobile-whatsapp/QUICKSTART.md)
 
 The current implementation is a starter scaffold, not a production-connected release. Configure the Meta WhatsApp Business Platform, secure backend, AI orchestration endpoint, identity, persistence and speech providers before production deployment.
+
+
+## Mobile and WhatsApp conversational platform
+
+- [iOS / Android Expo app](apps/mobile/)
+- [WhatsApp channel gateway and worker](services/whatsapp-gateway/)
+- [Production architecture and quickstart](docs/mobile-whatsapp/)
+
+Selected implementation: dedicated AutonomaZ WhatsApp Business number; WhatsApp voice messages with transcription and optional spoken replies; native mobile real-time voice via WebRTC and short-lived Realtime credentials. Provider setup, OIDC mobile login/account linking, shared conversation persistence and production deployment remain release gates.

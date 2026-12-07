@@ -1,109 +1,90 @@
-# AutonomaZ AI Mobile & WhatsApp — Product and Architecture Blueprint
+# AutonomaZ AI Mobile + WhatsApp — Production Architecture
 
 **Author:** Vijayagopalan Raveendran  
-**Version:** 1.0 · **Date:** 06 December 2026
+**Version:** 1.1 · 06 December 2026  
+**Selected decisions:** Dedicated AutonomaZ WhatsApp Business number; voice messages plus native real-time voice.
 
-## 1. Product vision
-A single conversational intelligence experience across native iOS, Android and WhatsApp. Users can move between channels while preserving identity, consent, conversation context and access policy.
+## Product topology
+One user identity, one conversation/context service and one governed AutonomaZ agent orchestration layer. Native mobile and WhatsApp are channel adapters, never separate assistant brains.
 
-## 2. Experience capabilities
-- Text chat with streaming-ready assistant responses, conversation history and rich links.
-- Voice capture, audio upload, speech-to-text, assistant response and optional text-to-speech playback.
-- WhatsApp Business Platform channel for inbound/outbound text and audio messages.
-- Shared conversations and memory across channels, subject to user identity linking and consent.
-- Workspace-aware assistants: Personal, Research, Enterprise Architecture, AI Engineering, Business Operations and Factory Catalog.
-- Agent handoff, human escalation, file and document context, citations and action approvals.
-- Push notifications, accessibility, localization and privacy controls.
-
-## 3. Target architecture
 ```mermaid
 flowchart LR
-  IOS[iOS App<br/>Expo React Native] --> API[API Gateway / BFF]
-  AND[Android App<br/>Expo React Native] --> API
-  WA[WhatsApp User] <--> META[WhatsApp Business Platform]
-  META --> WH[Webhook Gateway]
-  WH --> API
-  API --> ID[Identity & Consent]
-  API --> CONV[Conversation Service]
+  IOS[iOS App] --> BFF[Channel API / BFF]
+  AND[Android App] --> BFF
+  WA[AutonomaZ Business Number] <--> META[Meta WhatsApp Cloud API]
+  META --> WH[Webhook Receiver]
+  WH --> Q[Redis / BullMQ]
+  Q --> WK[WhatsApp Worker]
+  WK --> CONV[Conversation & Identity Service]
+  BFF --> CONV
   CONV --> ORCH[AutonomaZ Agent Orchestrator]
-  ORCH --> MEM[Enterprise Memory / Context]
-  ORCH --> RAG[Knowledge & RAG]
-  ORCH --> TOOLS[Agent Tools / Factory APIs]
-  ORCH --> STT[Speech-to-Text]
-  ORCH --> TTS[Text-to-Speech]
+  ORCH --> MEM[Memory / RAG / Knowledge Graph]
+  ORCH --> TOOLS[EAIP Agent Mesh / Factory APIs]
+  BFF --> RT[Realtime Session Broker]
+  RT --> RTC[Realtime Speech Service via WebRTC]
+  WK --> STT[Speech-to-Text]
+  WK --> TTS[Text-to-Speech]
   CONV --> DB[(Conversation Store)]
-  API --> OBS[Audit / Observability / Evaluation]
+  BFF --> SEC[OIDC / Tenant Policy / Audit]
 ```
 
-## 4. Channel integration pattern
-WhatsApp is a business messaging channel, not an embedded WhatsApp UI. Register an AutonomaZ-owned WhatsApp Business Platform number, configure Cloud API and webhook subscriptions, and route inbound messages into the same conversation and agent services used by the mobile app. The mobile app can deep-link users into the official WhatsApp conversation using wa.me.
+## Channel decisions
+- WhatsApp: one dedicated AutonomaZ Business phone number owned by the platform; Cloud API is the supported integration, not personal-account automation.
+- Mobile: Expo / React Native, native WebRTC development build for full-duplex live voice.
+- Voice messages: upload/record → transcription → common agent turn → text reply; optionally generate spoken audio replies in WhatsApp.
+- Live voice: mobile requests a short-lived Realtime client secret from the authenticated backend; native WebRTC connects directly using the ephemeral credential. Main API key remains server-side.
+- Conversation continuity: link WhatsApp identity to app identity through explicit OTP/verified challenge; do not auto-merge on matching phone numbers.
 
-### WhatsApp onboarding
-1. Create or select Meta Business Portfolio and Meta developer app.
-2. Set up WhatsApp Business Account and dedicated business phone number.
-3. Configure Cloud API, permanent system-user access token and phone-number ID.
-4. Configure HTTPS webhook callback and verify token; subscribe to messages.
-5. Implement webhook signature validation, idempotency, durable queue and retries.
-6. Apply WhatsApp opt-in, template and 24-hour customer-service-window rules.
-7. Test inbound/outbound text, audio media retrieval, delivery/read status and error handling.
+## Backend services
+1. Channel API: authenticated chat, voice upload, ephemeral Realtime session, health/readiness.
+2. Webhook receiver: raw-body HMAC SHA-256 validation using Meta app secret, webhook verification handshake, quick acknowledgement.
+3. Durable worker: Redis/BullMQ retries, stable Meta message ID as job ID, bounded concurrency, retry/backoff and failure observability.
+4. Speech adapters: OpenAI-compatible STT and TTS providers behind service interfaces.
+5. Agent adapter: channel-neutral request with principal, tenant, conversation, channel and message metadata.
+6. Identity: OIDC JWT validation through JWKS; tenant and subject claims required.
+7. Conversation service: canonical thread/message IDs, channel mapping, consent and retention.
 
-## 5. Voice lifecycle
-**Mobile:** microphone permission → local recording → secure upload → speech-to-text → shared conversation → agent response → text and optional generated audio.
+## Core API
+- GET /health/live; GET /health/ready
+- GET /webhooks/whatsapp — Meta verification
+- POST /webhooks/whatsapp — signature-verified events, queue enqueue
+- POST /v1/chat — authenticated text turn
+- POST /v1/voice — authenticated voice message
+- POST /v1/voice/realtime-session — authenticated short-lived Realtime client secret
+- POST /v1/voice/speech — authenticated speech generation
+- Production follow-on: GET /v1/conversations, GET /v1/conversations/{id}/messages, POST /v1/channels/whatsapp/link
 
-**WhatsApp:** audio message webhook → retrieve media by media ID through Graph API → transcribe → shared conversation → agent response → send text or supported audio response.
+## WhatsApp policy and operations
+Respect opt-in and opt-out. Free-form replies are constrained by the customer-service window; outside it, use approved message templates for business-initiated communication. Implement consent records, template catalog, delivery/read/failure status events, per-user rate limits, suppression lists and human escalation. Do not send unsolicited outbound campaigns.
 
-Keep audio retention configurable; encrypt media at rest and delete raw recordings after the configured retention period. Do not log message bodies or audio URLs by default.
+## Security baseline
+- Validate Meta X-Hub-Signature-256 against raw request bytes with constant-time comparison.
+- Queue jobs by provider message ID to suppress duplicate webhook delivery; retries are bounded and monitored.
+- Verify JWT issuer, audience, signature and expiry via trusted JWKS; require tenant and subject claims; never enable development bypass in production.
+- Secrets in Secret Manager; TLS everywhere; WAF and rate limits; no provider secrets in mobile bundle.
+- Short-lived Realtime client secrets only; safety identifier derived from internal principal.
+- Encrypt conversation and media data; retention/deletion controls; PII redaction; access audit; least-privilege service accounts.
+- Explicit user consent for microphone, voice processing and channel linking. Provide clear recording state and immediate stop.
+- Tool calls with external side effects require policy checks and user approval.
 
-## 6. Shared identity and conversation model
-- User: canonical AutonomaZ principal, verified phone and optional app identity.
-- ChannelIdentity: provider, provider user ID, verified/linked state and consent timestamp.
-- Conversation: tenant, user, workspace, title, channel-independent thread ID.
-- Message: conversation ID, sender, content type, text/transcript, media reference, timestamps and delivery state.
-- AgentRun: model/agent, tool trace, policy decision, evaluation and token/cost metadata.
-- Consent: purpose, channel, scope, timestamp, source and revocation state.
+## GCP deployment target
+- Cloud Run: stateless Channel API and webhook receiver.
+- Memorystore for Redis: BullMQ queue (HA tier).
+- Cloud Run worker or GKE worker pool: inbound event processing.
+- Cloud SQL for PostgreSQL: principals, channel identities, conversations, messages, consent, delivery state.
+- Cloud Storage: encrypted short-lived audio objects where required; lifecycle deletion.
+- Secret Manager: Meta/OpenAI/agent credentials.
+- External HTTPS Load Balancer + Cloud Armor; Cloud Logging, Trace, Monitoring and Error Reporting.
+- Private egress, workload identity, per-service service accounts, VPC controls where appropriate.
 
-Phone-number matching alone must not silently merge accounts. Require a verified account-linking flow.
+## Delivery and release gates
+1. Meta business verification, phone number registration, webhook configuration and template approval.
+2. OIDC app login, secure token storage, account-linking challenge and tenant authorization tests.
+3. Agent orchestrator adapter contract and conversation persistence.
+4. Redis worker reliability, webhook replay/idempotency tests and DLQ runbook.
+5. STT/TTS tests for WhatsApp audio formats and mobile recording formats.
+6. iOS/Android native WebRTC development builds; network, Bluetooth, interruptions, background/foreground and call termination tests.
+7. Privacy review, retention, opt-out, safety evaluation, load testing, disaster recovery and app-store review.
 
-## 7. API contract (initial)
-- POST /v1/chat — authenticated mobile text turn.
-- POST /v1/voice — authenticated audio upload.
-- GET /v1/conversations — list user's authorized conversations.
-- GET /v1/conversations/{id}/messages — paginated history.
-- POST /webhooks/whatsapp — Meta webhook receiver.
-- GET /webhooks/whatsapp — Meta verification handshake.
-- POST /v1/channels/whatsapp/link — start verified channel linking.
-
-All APIs require tenant/user authorization, rate limits, request validation and audit correlation IDs.
-
-## 8. Security, privacy and governance
-- OIDC/OAuth 2.1 + PKCE for mobile sign-in; short-lived access tokens and secure OS keychain/keystore storage.
-- Tenant isolation and object-level authorization on every conversation and attachment.
-- Store Meta tokens only in a secrets manager; never in app bundle or source control.
-- Verify Meta webhook signatures against raw request bytes; use idempotency keys and replay protection.
-- Encrypt data in transit and at rest; malware-scan uploaded files; restrict media URL access.
-- Redact PII/secrets from telemetry; retention and deletion controls; export and consent management.
-- Human approval for consequential actions; tool allowlists and policy enforcement.
-- Abuse prevention, per-user quotas, content safety, incident response and audit trails.
-
-## 9. Recommended implementation stack
-- Mobile: Expo + React Native + TypeScript; Expo Audio for native audio capture/playback.
-- Gateway: Node.js/TypeScript or FastAPI; API Gateway/WAF; durable queue for webhooks.
-- Agent layer: existing AutonomaZ AI / EAIP orchestration and memory services.
-- Data: PostgreSQL for identity/conversations, object storage for encrypted media, Redis for ephemeral state.
-- Speech: pluggable STT/TTS provider; do not couple mobile clients to a single vendor.
-- Platform: GCP-first deployment with Cloud Run/GKE, Secret Manager, Cloud SQL, Cloud Storage, Pub/Sub and Cloud Logging/Trace.
-
-## 10. Delivery roadmap
-1. Foundation: Expo app, design system, sign-in, text chat, conversation persistence.
-2. Voice: record, upload, transcription, assistant response, playback.
-3. WhatsApp: Meta onboarding, webhook verification, text send/receive, media pipeline.
-4. Continuity: verified account linking, shared thread history, memory and channel handoff.
-5. Enterprise: tenant workspaces, SSO, RBAC, admin console, audit, evaluations and production SRE.
-
-## 11. Acceptance criteria
-- Same user can use app and WhatsApp without losing authorized conversation context.
-- Text messages are delivered once despite webhook retries.
-- Voice input returns a transcript and assistant response with clear error states.
-- No secrets are embedded in mobile builds.
-- Consent, deletion, retention, audit and tenant isolation are testable.
-- App builds and runs on current supported iOS and Android versions.
+## Implementation status
+Repository contains the channel gateway, raw-body Meta signature validation, queue worker, STT/TTS adapters, ephemeral Realtime secret endpoint, mobile live voice screen and setup docs. Still required before production: credentials, OIDC mobile login and account linking, actual AutonomaZ orchestrator endpoint, persistent shared conversation store, deployment infrastructure, app signing and end-to-end certification.

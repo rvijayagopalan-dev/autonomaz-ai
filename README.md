@@ -4,6 +4,9 @@ AutonomaZ is an enterprise AI intelligence platform for turning knowledge, resea
 
 ## Experiences
 
+### Interactive portal demo
+Open [demo/portal/index.html](demo/portal/index.html) in a browser for the standalone secure-portal concept: public landing page, simulated Google sign-in, client dashboard, AI chat, factory catalog, knowledge hub, governance center, activity and settings. No build tools or backend are required.
+
 ### Public website and client workspace demo
 Open [demo/autonomaz-website.html](demo/autonomaz-website.html) in a browser. This standalone concept includes the public website, client workspace and simulated factory provisioning flow.
 
@@ -26,7 +29,7 @@ See [Portal README](apps/portal/README.md) and [Portal security architecture](do
 
 ## Important implementation status
 
-The web portal is a committed implementation foundation, not a deployed or security-certified production service. Google OAuth credentials, allowed-email policy, PostgreSQL, AutonomaZ agent endpoint, deployment secrets, rate limiting, tenant authorization and production security validation must be configured before external launch. The agent chat endpoint will return a configuration error until the orchestrator is connected.
+The HTML portal is a front-end concept with simulated authentication and illustrative chat responses. It does not connect to Google OAuth, a database, or the AutonomaZ agent runtime. The Next.js web portal is a committed implementation foundation, not a deployed or security-certified production service. Google OAuth credentials, allowed-email policy, PostgreSQL, AutonomaZ agent endpoint, deployment secrets, rate limiting, tenant authorization and production security validation must be configured before external launch.
 
 ## Local portal setup
 

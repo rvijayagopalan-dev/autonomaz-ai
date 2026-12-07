@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { router } from "expo-router";
+import { useEffect } from "react";
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, KeyboardAvoidingView, Platform, Linking, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
@@ -19,6 +21,7 @@ export default function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  useEffect(() => { if (process.env.EXPO_PUBLIC_DEV_AUTH_BYPASS !== "true") SecureStore.getItemAsync("autonomaz.accessToken").then(token => { if (!token) router.replace("/login"); }); }, []);
   async function sendText() {
     const text = draft.trim(); if (!text || busy) return;
     setDraft(""); setMessages(m => [...m, { id: String(Date.now()), role: "user", text, time: "Now" }]); setBusy(true);

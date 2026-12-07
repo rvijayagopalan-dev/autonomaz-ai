@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, KeyboardAvoidingView, Platform, Linking, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
@@ -7,6 +8,7 @@ import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } 
 type Message = { id: string; role: "assistant" | "user"; text: string; time: string; voice?: boolean };
 const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:4000";
 const WHATSAPP_NUMBER = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER || "";
+async function authHeaders() { const token = await SecureStore.getItemAsync("autonomaz.accessToken") || process.env.EXPO_PUBLIC_DEV_BEARER_TOKEN || ""; return token ? { Authorization: "Bearer " + token } : {}; }
 const starter: Message[] = [
   { id: "welcome", role: "assistant", text: "Hello! I’m your AutonomaZ AI assistant. Ask me a question, explore your knowledge workspace, or send a voice message.", time: "Now" },
   { id: "hint", role: "assistant", text: "I can help with research, enterprise architecture, AI agents, business workflows and your connected factories.", time: "Now" }
@@ -21,7 +23,7 @@ export default function ChatScreen() {
     const text = draft.trim(); if (!text || busy) return;
     setDraft(""); setMessages(m => [...m, { id: String(Date.now()), role: "user", text, time: "Now" }]); setBusy(true);
     try {
-      const r = await fetch(API_URL + "/v1/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, channel: "mobile" }) });
+      const r = await fetch(API_URL + "/v1/chat", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ message: text, channel: "mobile" }) });
       if (!r.ok) throw new Error("Assistant service unavailable");
       const data = await r.json();
       setMessages(m => [...m, { id: String(Date.now()+1), role: "assistant", text: data.reply || "I received your message.", time: "Now" }]);
@@ -44,7 +46,7 @@ export default function ChatScreen() {
         body.append("audio", { uri, name: "voice-message.m4a", type: "audio/m4a" } as any);
         body.append("channel", "mobile");
         setBusy(true);
-        const response = await fetch(API_URL + "/v1/voice", { method: "POST", body });
+        const response = await fetch(API_URL + "/v1/voice", { method: "POST", headers: await authHeaders(), body });
         if (!response.ok) throw new Error("Voice service unavailable");
         const data = await response.json();
         setMessages(m => [...m, { id: String(Date.now()+1), role: "assistant", text: data.reply || "I received your voice message.", time: "Now" }]);

@@ -1,17 +1,22 @@
 # Quickstart
 
-## Mobile app
-1. Install Node.js LTS and a compatible Expo toolchain.
-2. From `apps/mobile`: `npm install`.
-3. Set `EXPO_PUBLIC_API_URL` to the reachable gateway URL.
-4. Set `EXPO_PUBLIC_WHATSAPP_NUMBER` to the international-format business number without plus sign or spaces.
-5. Run `npx expo start`, then open in Expo Go or a development build.
-
 ## Gateway
-1. From `services/whatsapp-gateway`: `npm install`.
-2. Copy `.env.example` to `.env` and configure secrets locally.
-3. Run `npm run dev`.
-4. Expose HTTPS endpoint `/webhooks/whatsapp` and configure it in Meta developer console.
+1. Provision Redis 7+.
+2. Copy `.env.example` to `.env`; configure Meta app secret, WhatsApp system-user token, phone-number ID, OpenAI API key and AutonomaZ orchestrator URL.
+3. Set `DEV_AUTH_BYPASS=true` only locally. Production requires OIDC JWKS, issuer and audience.
+4. Run `npm install`, then `npm run dev` and `npm run worker` in separate terminals.
+5. Expose `/webhooks/whatsapp` via HTTPS and configure the Meta webhook verification token; subscribe to the WhatsApp `messages` field.
 
-## Important
-The included gateway intentionally leaves transcription adapters unconfigured and documents webhook signature validation as a production requirement. Add raw-body signature verification, durable queueing, database persistence, user authentication, rate limits and provider adapters before exposing it to real users. The mobile app's demo fallback is not a live AI integration.
+## Mobile
+1. Set `EXPO_PUBLIC_API_URL` to the gateway URL.
+2. Install dependencies in `apps/mobile`.
+3. Build a native development client; WebRTC requires native modules and does not run in Expo Go.
+4. Run `npx expo start --dev-client`.
+5. Complete OIDC login integration before production; never embed service API keys in the app.
+
+## Voice modes
+- Voice messages: record/upload in mobile; WhatsApp audio media is downloaded and transcribed by the worker. Optional WhatsApp spoken responses use `WHATSAPP_VOICE_REPLIES=true`.
+- Live voice: mobile obtains a short-lived Realtime client secret from the authenticated gateway and connects through native WebRTC. The server API key is never sent to the app.
+
+## Meta setup
+Use a dedicated AutonomaZ Business number. Configure HTTPS webhook, verify token, app secret and system-user token. Test opt-in, the 24-hour customer-service window, approved templates for business-initiated messages, delivery status, media types and opt-out handling before launch.
